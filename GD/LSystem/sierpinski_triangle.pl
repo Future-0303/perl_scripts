@@ -13,7 +13,7 @@ my %rules = (
             );
 
 my $scale    = 0.4;
-my $x_offset = 280;
+my $x_offset = -280;
 my $y_offset = 400;
 
 my %stemchanges = (
@@ -24,7 +24,7 @@ my %stemchanges = (
         $self->draw(
                primitive => 'line',
                points =>
-                 join(' ', $m * $scale - $x_offset, $n * $scale + $y_offset, $o * $scale - $x_offset, $p * $scale + $y_offset),
+                 join(' ', $m * $scale + $x_offset, $n * $scale + $y_offset, $o * $scale + $x_offset, $p * $scale + $y_offset),
                stroke      => 'dark green',
                strokewidth => 1
         );
