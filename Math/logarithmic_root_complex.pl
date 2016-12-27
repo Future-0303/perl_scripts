@@ -42,7 +42,10 @@ sub lgrt {
     Math::MPC::Rmpc_log($d, $c, $ROUND);
 
     my $x = Math::MPC::Rmpc_init2($PREC);
-    Math::MPC::Rmpc_set_ui($x, 1, $ROUND);
+    Math::MPC::Rmpc_set($x, $c, $ROUND);
+    Math::MPC::Rmpc_sqr($x, $x, $ROUND);
+    Math::MPC::Rmpc_add_ui($x, $x, 1, $ROUND);
+    Math::MPC::Rmpc_log($x, $x, $ROUND);
 
     my $y = Math::MPC::Rmpc_init2($PREC);
     Math::MPC::Rmpc_set_ui($y, 0, $ROUND);
@@ -50,6 +53,7 @@ sub lgrt {
     my $tmp = Math::MPC::Rmpc_init2($PREC);
     my $abs = Math::MPFR::Rmpfr_init2($PREC);
 
+    my $count = 0;
     while (1) {
         Math::MPC::Rmpc_sub($tmp, $x, $y, $ROUND);
         Math::MPC::Rmpc_abs($abs, $tmp, $ROUND);
@@ -62,6 +66,7 @@ sub lgrt {
 
         Math::MPC::Rmpc_add($x, $x, $d, $ROUND);
         Math::MPC::Rmpc_div($x, $x, $tmp, $ROUND);
+        last if ++$count > $PREC;
     }
 
     $x;
