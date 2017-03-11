@@ -15,9 +15,8 @@ use strict;
 use warnings;
 
 use Imager;
-use List::Util qw(max);
 
-my $file = shift(@ARGV) // die "usage: $0 [image]";
+my $file = shift(@ARGV) // die "usage: $0 [image]\n";
 
 sub map_val {
     my ($value, $in_min, $in_max, $out_min, $out_max) = @_;
@@ -36,9 +35,6 @@ my $img = Imager->new(file => $file)
 my $width  = $img->getwidth;
 my $height = $img->getheight;
 
-my ($min_x, $min_y) = (0, 0);
-my ($max_x, $max_y) = (0, 0);
-
 sub transform {
     my ($x, $y) = @_;
 
@@ -51,59 +47,61 @@ sub transform {
     );
 #>>>
 
-    my $t = $z;
-    my $i = 5;
-    my $c = log(2);
+    state $c = Math::Complex->make(-0.4, 0.6);
 
-    while ($t->abs < 2 and --$i >= 0) {
-        $t = $t * $t + $c;
+    my $i = 10;
+    while ($z->abs < 2 and --$i >= 0) {
+        $z = $z * $z + $c;
     }
 
-    my $real = ref($t) eq 'Math::Complex' ? $t->Re : $t;
-    my $imag = ref($t) eq 'Math::Complex' ? $t->Im : 0;
+    my $real = ref($z) eq 'Math::Complex' ? $z->Re : $z;
+    my $imag = ref($z) eq 'Math::Complex' ? $z->Im : 0;
 
-    if ($real < $min_x) {
-        $min_x = $real;
-    }
-
-    if ($imag < $min_y) {
-        $min_y = $imag;
-    }
-
-    if ($real > $max_x) {
-        $max_x = $real;
-    }
-
-    if ($imag > $max_y) {
-        $max_y = $imag;
-    }
-
-#<<<
-    (
-        map_val($real, -4 + $c, 4 + $c, 0, $width  - 1),
-        map_val($imag, -4,      4,      0, $height - 1),
-    );
-#>>>
+    ($real, $imag);
 }
 
 my @matrix;
+
+my ($min_x, $min_y) = ('inf') x 2;
+my ($max_x, $max_y) = (-'inf') x 2;
+
 foreach my $y (0 .. $height - 1) {
     foreach my $x (0 .. $width - 1) {
         my ($new_x, $new_y) = transform($x, $y);
-        $matrix[$new_y][$new_x] = $img->getpixel(x => $x, y => $y);
+
+        $matrix[$y][$x] = [$new_x, $new_y];
+
+        if ($new_x < $min_x) {
+            $min_x = $new_x;
+        }
+        if ($new_y < $min_y) {
+            $min_y = $new_y;
+        }
+        if ($new_x > $max_x) {
+            $max_x = $new_x;
+        }
+        if ($new_y > $max_y) {
+            $max_y = $new_y;
+        }
     }
 }
 
 say "X: [$min_x, $max_x]";
 say "Y: [$min_y, $max_y]";
 
-my $out_img = Imager->new(xsize => max(map { ref($_) eq 'ARRAY' ? scalar(@{$_}) : 0 } @matrix),
-                          ysize => scalar(@matrix),);
+my $out_img = Imager->new(xsize => $width,
+                          ysize => $height);
 
-foreach my $y (0 .. $#matrix) {
-    my $row = $matrix[$y];
-    foreach my $x (0 .. $#{$row}) {
-        $out_img->setpixel(x => $x, y => $y, color => $row->[$x]);
+foreach my $y (0 .. $height - 1) {
+    foreach my $x (0 .. $width - 1) {
+        my ($new_x, $new_y) = @{$matrix[$y][$x]};
+        $new_x = map_val($new_x, $min_x, $max_x, 0, $width - 1);
+        $new_y = map_val($new_y, $min_y, $max_y, 0, $height - 1);
+        $out_img->setpixel(
+                           x     => $new_x,
+                           y     => $new_y,
+                           color => $img->getpixel(x => $x, y => $y),
+                          );
     }
 }
 
