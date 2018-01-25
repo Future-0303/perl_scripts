@@ -11,7 +11,7 @@
 #   https://en.wikipedia.org/wiki/Mandelbrot_set
 #   https://trizenx.blogspot.ro/2017/01/mandelbrot-set.html
 
-use 5.022;
+use 5.010;
 use strict;
 use warnings;
 
