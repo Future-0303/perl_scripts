@@ -49,7 +49,6 @@ sub pell_factorization ($n) {
     my $z = 1;
 
     my $r = 1;
-    my $g = 1;
 
     my ($e1, $e2) = (1, 0);
     my ($f1, $f2) = (0, 1);
@@ -60,31 +59,21 @@ sub pell_factorization ($n) {
         $z = int(($n - $y * $y) / $z);
         $r = int(($x + $y) / $z);
 
-        $g = gcd(addmod($e2, mulmod($x, $f2, $n), $n), $n);
+        foreach my $t (
+            addmod(addmod(addmod($e2, $e2, $n), $f2, $n), $x, $n),
+            addmod(addmod($e2, $f2, $n), $f2, $n),
+            addmod($e2, mulmod($f2, $x, $n), $n),
+            addmod($e2, $f2, $n),
+            $e2,
+        ) {
+            my $g = gcd($t, $n);
 
-        if ($g > 1 and $g < $n) {
-            return sort { $a <=> $b } (
-                __SUB__->($g),
-                __SUB__->($n/$g)
-            );
-        }
-
-        $g = gcd($f2, $n);
-
-        if ($g > 1 and $g < $n) {
-            return sort { $a <=> $b } (
-                __SUB__->($g),
-                __SUB__->($n/$g)
-            );
-        }
-
-        $g = gcd($e2, $n);
-
-        if ($g > 1 and $g < $n) {
-            return sort { $a <=> $b } (
-                __SUB__->($g),
-                __SUB__->($n/$g)
-            );
+            if ($g > 1 and $g < $n) {
+                return sort { $a <=> $b } (
+                    __SUB__->($g),
+                    __SUB__->($n/$g)
+                );
+            }
         }
 
         ($f1, $f2) = ($f2, addmod(mulmod($r, $f2, $n), $f1, $n));
@@ -93,7 +82,7 @@ sub pell_factorization ($n) {
 }
 
 foreach my $k (2..48) {
-    my $n = urandomm(1 << $k) + 1;
+    my $n = urandomm(1 << $k) + 2;
 
     my @factors = pell_factorization($n);
 
