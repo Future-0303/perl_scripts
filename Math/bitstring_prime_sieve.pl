@@ -21,24 +21,26 @@ sub bitstring_prime_sieve {
 
     my $c = Math::GMPz::Rmpz_init_set_ui(1);
 
-    Math::GMPz::Rmpz_mul_2exp($c, $c, $n);
+    Math::GMPz::Rmpz_setbit($c, $n + 1);
 
-    foreach my $i (2 .. sqrt($n)) {
+    my $bound = int(sqrt($n));
+
+    for (my $i = 3 ; $i <= $bound ; $i += 2) {
         if (!Math::GMPz::Rmpz_tstbit($c, $i)) {
-            for (my $j = $i**2 ; $j <= $n ; $j += $i) {
+            for (my $j = $i * $i ; $j <= $n ; $j += $i << 1) {
                 Math::GMPz::Rmpz_setbit($c, $j);
             }
         }
     }
 
-    my @primes;
-    foreach my $p (2 .. $n) {
-        Math::GMPz::Rmpz_tstbit($c, $p) || push(@primes, $p);
+    my @primes = (2);
+    foreach my $k (1 .. ($n - 1) >> 1) {
+        Math::GMPz::Rmpz_tstbit($c, ($k << 1) + 1) || push(@primes, ($k << 1) + 1);
     }
     return @primes;
 }
 
-my $n = shift(@ARGV) // 100;
+my $n      = shift(@ARGV) // 100;
 my @primes = bitstring_prime_sieve($n);
 say join(' ', @primes);
 say "PI($n) = ", scalar(@primes);
