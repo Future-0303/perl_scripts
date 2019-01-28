@@ -1,14 +1,15 @@
 #!/usr/bin/perl
 
 # Daniel "Trizen" Șuteu
-# Edit: 25 October 2018
+# Date: 25 October 2018
 # https://github.com/trizen
 
-# A simple implementation of the continued fraction factorization method,
+# Simple implementation of the continued fraction factorization method (CFRAC),
 # combined with modular arithmetic (variation of the Brillhart-Morrison algorithm).
 
 # See also:
 #   https://en.wikipedia.org/wiki/Continued_fraction_factorization
+#   https://trizenx.blogspot.com/2018/10/continued-fraction-factorization-method.html
 
 # Some parts of code inspired by:
 #    https://github.com/martani/Quadratic-Sieve
@@ -280,7 +281,7 @@ sub cffm ($n, $verbose = 0) {
 
     if ($verbose) {
         say "Found $LR linear dependencies...";
-        say "Finding factors from perfect squares...\n";
+        say "Finding factors from congruences of squares...\n";
     }
 
     my @factors;
