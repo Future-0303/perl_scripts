@@ -12,7 +12,7 @@
 #
 # where phi(k) is the Euler totient function.
 
-# Example for a(n) = Sum_{k=1..n} k * phi(k):
+# Example:
 #    a(10^1, 1) = 217
 #    a(10^2, 1) = 203085
 #    a(10^3, 1) = 202870719
