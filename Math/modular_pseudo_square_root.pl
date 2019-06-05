@@ -17,7 +17,7 @@ use experimental qw(signatures);
 
 sub pseudo_square_root_mod ($n, $mod) {
 
-    my $sqrt_log = log($n) / 2;
+    my $sqrt_log = log("$n") / 2;
     my @factors  = factor($n);
     my $end      = $#factors;
 
