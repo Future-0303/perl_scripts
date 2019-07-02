@@ -4,7 +4,7 @@
 # Date: 01 May 2015
 # https://github.com/trizen
 
-# The arithmetic coding algorithm.
+# The arithmetic coding algorithm, as_a_generalized_change_of_radix.
 
 # See also:
 #   https://en.wikipedia.org/wiki/Arithmetic_coding#Arithmetic_coding_as_a_generalized_change_of_radix
@@ -130,7 +130,7 @@ sub arithmethic_decoding {
 ## Run some tests
 #
 
-my $radix = 10;
+my $radix = 10;    # can be any integer >= 2
 
 foreach my $str (
     qw(DABDDB DABDDBBDDBA ABBDDD ABRACADABRA CoMpReSSeD Sidef Trizen google TOBEORNOTTOBEORTOBEORNOT 吹吹打打),

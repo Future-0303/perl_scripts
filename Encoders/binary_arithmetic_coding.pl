@@ -97,7 +97,7 @@ sub arithmethic_decoding {
         $line->badd(scalar Math::BigRat->new($bin[$i])->bdiv($two_pow->bmul($big_two)));
     }
 
-    my %p = mass_function($freq, $len);
+    my %p  = mass_function($freq, $len);
     my %cf = cumulative_freq(\%p, $len);
 
     my %df;
@@ -109,7 +109,7 @@ sub arithmethic_decoding {
     my $U = 1;
 
     my $decoded = '';
-    my @chars = sort { $p{$a} <=> $p{$b} or $a cmp $b } keys %p;
+    my @chars   = sort { $p{$a} <=> $p{$b} or $a cmp $b } keys %p;
 
     my $i = 0;
     while (1) {
