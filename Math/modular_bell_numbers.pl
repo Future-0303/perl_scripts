@@ -11,32 +11,32 @@ use strict;
 use warnings;
 
 use Math::GMPz;
+use ntheory qw(addmod);
 use experimental qw(signatures);
 
-sub bell_numbers ($n, $m) {
+sub bell_number ($n, $m) {
 
     my @acc;
 
-    my $t    = Math::GMPz::Rmpz_init();
-    my $bell = Math::GMPz::Rmpz_init_set_ui(1);
+    my $t    = 0;
+    my $bell = 1;
 
     foreach my $k (1 .. $n) {
 
-        Math::GMPz::Rmpz_set($t, $bell);
+        $t = $bell;
 
-        foreach my $item (@acc) {
-            Math::GMPz::Rmpz_add($t, $t, $item);
-            Math::GMPz::Rmpz_mod_ui($t, $t, $m);
-            Math::GMPz::Rmpz_set($item, $t);
+        foreach my $j (@acc) {
+            $t = addmod($t, $j, $m);
+            $j = $t;
         }
 
-        unshift @acc, Math::GMPz::Rmpz_init_set($bell);
-        $bell = Math::GMPz::Rmpz_init_set($acc[-1]);
+        unshift @acc, $bell;
+        $bell = $acc[-1];
     }
 
     $bell;
 }
 
-say bell_numbers(35,  35);      #=> 0
-say bell_numbers(35,  1234);    #=> 852
-say bell_numbers(123, 4171);    #=> 3567
+say bell_number(35,  35);      #=> 0
+say bell_number(35,  1234);    #=> 852
+say bell_number(123, 4171);    #=> 3567
