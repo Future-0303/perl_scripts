@@ -10,12 +10,13 @@ use 5.020;
 use warnings;
 use File::Find qw(find);
 use experimental qw(signatures);
+use File::MimeInfo::Magic qw();
 
 my $batch_size = 100;    # how many files to process at once
 
-sub optimize_JPEGs ($files) {
+sub optimize_JPEGs (@files) {
 
-    say ":: Optimizing a batch of ", scalar(@$files), " JPEG images...";
+    say ":: Optimizing a batch of ", scalar(@files), " JPEG images...";
 
     system(
            "jpegoptim",
@@ -23,24 +24,32 @@ sub optimize_JPEGs ($files) {
            ##'--max=90',
            ##'--size=2048',
            '--all-progressive',
-           @$files
+           @files
           );
 }
 
-sub optimize_PNGs ($files) {
+sub optimize_PNGs (@files) {
 
-    say ":: Optimizing a batch of ", scalar(@$files), " PNG images...";
+    say ":: Optimizing a batch of ", scalar(@files), " PNG images...";
 
     system(
            "optipng",
-           "-preserve",     # preserve file attributes if possible
-           "-o1",           # optimization level
-           @$files
+           "-preserve",    # preserve file attributes if possible
+           "-o1",          # optimization level
+           @files
           );
 }
 
-my @PNGs;
-my @JPEGs;
+my %types = (
+             'image/jpeg' => {
+                              files => [],
+                              call  => \&optimize_JPEGs,
+                             },
+             'image/png' => {
+                             files => [],
+                             call  => \&optimize_PNGs,
+                            },
+            );
 
 @ARGV or die "usage: perl script.pl [dirs | files]\n";
 
@@ -48,34 +57,30 @@ find(
     {
      no_chdir => 1,
      wanted   => sub {
-         if (/\.jpe?g\z/i and -f $_) {
 
-             push @JPEGs, $_;
+         (-f $_) || return;
+         my $type = File::MimeInfo::Magic::magic($_) // return;
 
-             if (@JPEGs >= $batch_size) {
-                 optimize_JPEGs(\@JPEGs);
-                 @JPEGs = ();
-             }
-         }
-         elsif (/\.png\z/i and -f $_) {
+         if (exists $types{$type}) {
 
-             push @PNGs, $_;
+             my $ref = $types{$type};
+             push @{$ref->{files}}, $_;
 
-             if (@PNGs >= $batch_size) {
-                 optimize_PNGs(\@PNGs);
-                 @PNGs = ();
+             if (scalar(@{$ref->{files}}) >= $batch_size) {
+                 $ref->{call}->(splice(@{$ref->{files}}));
              }
          }
      }
     } => @ARGV
 );
 
-if (@JPEGs) {
-    optimize_JPEGs(\@JPEGs);
-}
+foreach my $type (keys %types) {
 
-if (@PNGs) {
-    optimize_PNGs(\@PNGs);
+    my $ref = $types{$type};
+
+    if (@{$ref->{files}}) {
+        $ref->{call}->(splice(@{$ref->{files}}));
+    }
 }
 
 say ":: Done!";
