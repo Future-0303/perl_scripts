@@ -6,7 +6,7 @@
 
 # Generate all the k-almost prime divisors of n.
 
-use 5.010;
+use 5.020;
 use strict;
 use warnings;
 
@@ -16,31 +16,7 @@ use experimental qw(signatures);
 sub almost_prime_divisors ($n, $k) {
 
     my @pp = factor_exp($n);
-
-    my $bigomega = vecsum(map { $_->[1] } @pp);
-    my $sigma0   = vecprod(map { $_->[1] + 1 } @pp);
-
-    if (binomial($bigomega, $k) < $sigma0) {    # optimization
-
-        my @apd;
-        my @factors = map { ($_->[0]) x $_->[1] } @pp;
-
-        my %seen;
-        my $divisor;
-
-        forcomb {
-            $divisor = vecprod(@factors[@_]);
-
-            if (not $seen{$divisor}++) {
-                push @apd, $divisor;
-            }
-
-        } scalar(@factors), $k;
-
-        return sort { $a <=> $b } @apd;
-    }
-
-    my @d = ([1, 0]);
+    my @d  = ([1, 0]);
 
     foreach my $pp (@pp) {
 
@@ -52,7 +28,7 @@ sub almost_prime_divisors ($n, $k) {
 
         for my $i (1 .. $e) {
 
-            $r->[0] *= $p;
+            $r->[0] = mulint($r->[0], $p);
             $r->[1]++;
 
             if ($r->[1] == $k) {
@@ -62,7 +38,7 @@ sub almost_prime_divisors ($n, $k) {
 
             foreach my $u (@d) {
                 if ($u->[1] + $r->[1] <= $k) {
-                    push @t, [$u->[0] * $r->[0], $u->[1] + $r->[1]];
+                    push @t, [mulint($u->[0], $r->[0]), $u->[1] + $r->[1]];
                 }
             }
         }
