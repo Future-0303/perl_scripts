@@ -4,21 +4,21 @@
 # Date: 06 February 2022
 # https://github.com/trizen
 
-# Hide arbitrary data into the pixels of a PNG image.
+# Hide arbitrary data into the pixels of a PNG image, storing 1 bit in each pixel color.
 
 # Concept inspired by outguess:
 #   https://github.com/resurrecting-open-source-projects/outguess
 #   https://uncovering-cicada.fandom.com/wiki/OutGuess
 
 # Q: How does it work?
-# A: The script uses the GD library to read the index color of each pixel, which ranges from 0 to 2^24.
+# A: The script uses the GD library to read the index color of each pixel, which ranges from 0 to 2^24-1.
 #    Then it changes the last bit of this value to one bit from the data to be encoded.
 
 # Q: How does the decoding work?
 # A: The first 32 bits from the first 32 pixels of the image, form the length of the encoded data.
 #    Then the remaining bits (1 bit from each pixel) are collected to form the encoded data.
 
-use 5.014;
+use 5.020;
 use strict;
 use warnings;
 
@@ -29,6 +29,9 @@ use Getopt::Long qw(GetOptions);
 use experimental qw(signatures);
 
 GD::Image->trueColor(1);
+
+binmode(STDIN,  ':raw');
+binmode(STDOUT, ':raw');
 
 sub encode_data ($data, $img_file) {
 
@@ -52,15 +55,19 @@ sub encode_data ($data, $img_file) {
     }
 
     if ($data_size > $maximum_data_size) {
-        die sprintf("Data is too large (%s bytes) for this image.\nMaximum data size for this image is %s bytes.\n",
-                    $data_size, $maximum_data_size);
+        die sprintf(
+                    "Data is too large (%s bytes) for this image (exceeded by %.2f%%).\n"
+                      . "Maximum data size for this image is %s bytes.\n",
+                    $data_size, 100 - ($maximum_data_size / $data_size * 100),
+                    $maximum_data_size
+                   );
     }
 
     warn sprintf("Compressed data size: %s bytes (%.2f%% out of max %s bytes)\n",
                  $data_size, $data_size / $maximum_data_size * 100,
                  $maximum_data_size);
 
-    my $length_bin = unpack("B*", pack("N*", length($bin)));
+    my $length_bin = unpack("B*", pack("N*", $data_size));
 
     $bin = reverse($length_bin . $bin);
 
@@ -113,11 +120,12 @@ sub decode_data ($img_file) {
                     $size        = 0;
                     $bin         = '';
 
-                    if (($length >> 3) > $max_data_size or $length == 0) {
+                    if ($length > $max_data_size or $length == 0) {
                         die "No hidden data was found in this image!\n";
                     }
 
-                    warn sprintf("Compressed data size: %s bytes\n", $length >> 3);
+                    warn sprintf("Compressed data size: %s bytes\n", $length);
+                    $length <<= 3;
                 }
             }
             else {
@@ -159,8 +167,8 @@ EOT
 
 my $data_file;
 
-GetOptions("z|encode=s" => \$data_file,
-           "h|help"     => sub { help(0) },)
+GetOptions("z|f|encode=s" => \$data_file,
+           "h|help"       => sub { help(0) },)
   or die("Error in command line arguments\n");
 
 if (defined($data_file)) {
