@@ -30,6 +30,7 @@
 # where F_m(n) are the Faulhaber polynomials.
 
 # OEIS sequences:
+#   https://oeis.org/A011755 -- Sum_{k=1..n} k*phi(k).
 #   https://oeis.org/A002088 -- Sum of totient function: a(n) = Sum_{k=1..n} phi(k).
 #   https://oeis.org/A064018 -- Sum of the Euler totients phi for 10^n.
 #   https://oeis.org/A272718 -- Partial sums of gcd-sum sequence A018804.
