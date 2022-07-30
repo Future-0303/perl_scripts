@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#~ #!/usr/bin/perl
 
 # Author: Trizen
 # Date: 30 July 2022
@@ -113,7 +113,7 @@ sub expand_ul {
 
 foreach my $entry (@nodes) {
     if ($entry->tag eq 'ul') {
-        expand_ul($entry, 0);
+        expand_ul($entry, 1);
     }
 }
 
