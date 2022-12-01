@@ -10,7 +10,6 @@ use 5.020;
 use warnings;
 
 use Imager;
-use integer;
 use experimental qw(signatures);
 
 sub qoi_encoder ($img) {

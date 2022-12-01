@@ -10,27 +10,20 @@ use 5.020;
 use warnings;
 
 use Imager;
-use integer;
 use experimental qw(signatures);
 
 sub qoi_decoder ($bytes) {
-
-    my sub decode32 ($a, $b, $c, $d) {
-        ($a << 8 * 3) | ($b << 8 * 2) | ($c << 8 * 1) | ($d << 8 * 0);
-    }
 
     my sub invalid() {
         die "Not a QOIF image";
     }
 
     my $index = 0;
-    pack('C4', @{$bytes}[$index .. $index + 3]) eq 'qoif' or invalid();
-    $index += 4;
 
-    my $width = decode32(@{$bytes}[$index .. $index + 3]);
-    $index += 4;
-    my $height = decode32(@{$bytes}[$index .. $index + 3]);
-    $index += 4;
+    pack('C4', map { $bytes->[$index++] } 1 .. 4) eq 'qoif' or invalid();
+
+    my $width  = unpack('N', pack('C4', map { $bytes->[$index++] } 1 .. 4));
+    my $height = unpack('N', pack('C4', map { $bytes->[$index++] } 1 .. 4));
 
     my $channels   = $bytes->[$index++];
     my $colorspace = $bytes->[$index++];
