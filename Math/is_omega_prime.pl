@@ -33,7 +33,7 @@ sub mpz_is_omega_prime ($n, $k) {
 
     my $trial_limit = Math::GMPz::Rmpz_get_ui($t);
 
-    if ($trial_limit > 1e3) {
+    if ($trial_limit > 1e3 or !Math::GMPz::Rmpz_fits_ulong_p($t)) {
         $trial_limit = 1e3;
     }
 
