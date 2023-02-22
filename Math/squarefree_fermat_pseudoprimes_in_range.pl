@@ -28,41 +28,44 @@ sub squarefree_fermat_pseudoprimes_in_range ($A, $B, $k, $base, $callback) {
 
     $A = vecmax($A, pn_primorial($k));
 
-    sub ($m, $lambda, $p, $k, $u = undef, $v = undef) {
+    sub ($m, $L, $lo, $k) {
+
+        my $hi = rootint(divint($B, $m), $k);
+
+        if ($lo > $hi) {
+            return;
+        }
 
         if ($k == 1) {
 
-            forprimes {
-                my $t = $m*$_;
-                if (($t-1)%$lambda == 0 and ($t-1)%znorder($base, $_) == 0) {
-                    $callback->($t);
+            $lo = vecmax($lo, divceil($A, $m));
+            $lo > $hi && return;
+
+            my $t = invmod($m, $L);
+            $t > $hi && return;
+            $t += $L while ($t < $lo);
+
+            for (my $p = $t ; $p <= $hi ; $p += $L) {
+                if (is_prime($p)) {
+                    if (($m*$p - 1) % znorder($base, $p) == 0) {
+                        $callback->($m*$p);
+                    }
                 }
-            } $u, $v;
+            }
 
             return;
         }
 
-        my $s = rootint(divint($B, $m), $k);
+        foreach my $p (@{primes($lo, $hi)}) {
 
-        for(my $r; $p <= $s; $p = $r) {
-
-            $r = next_prime($p);
             $base % $p == 0 and next;
-
             my $z = znorder($base, $p);
-            my $L = lcm($lambda, $z);
+            gcd($m, $z) == 1 or next;
 
-            gcd($L, $m) == 1 or next;
-
-            my $t = $m*$p;
-            my $u = divceil($A, $t);
-            my $v = divint($B, $t);
-
-            if ($u <= $v) {
-                __SUB__->($t, $L, $r, $k - 1, (($k==2 && $r>$u) ? $r : $u), $v);
-            }
+            __SUB__->($m * $p, lcm($L, $z), $p + 1, $k - 1);
         }
-    }->(1, 1, 2, $k);
+      }
+      ->(1, 1, 2, $k);
 }
 
 # Generate all the squarefree Fermat pseudoprimes to base 2 with 5 prime factors in the range [100, 10^8]
