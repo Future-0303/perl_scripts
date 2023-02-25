@@ -54,7 +54,6 @@ sub fermat_pseudoprimes_in_range ($A, $B, $k, $base, $callback) {
                     $base % $p == 0 and next;
 
                     for (my ($q, $v) = ($p, $m * $p) ; $v <= $B ; ($q, $v) = ($q * $p, $v * $p)) {
-                        $v >= $A or next;
                         $k == 1 and is_prime($v) and next;
                         ($v - 1) % znorder($base, $q) == 0 or next;
                         $callback->($v);
@@ -70,7 +69,6 @@ sub fermat_pseudoprimes_in_range ($A, $B, $k, $base, $callback) {
             for (my $p = $t ; $p <= $hi ; $p += $L) {
                 if (is_prime($p) and $base % $p != 0) {
                     for (my ($q, $v) = ($p, $m * $p) ; $v <= $B ; ($q, $v) = ($q * $p, $v * $p)) {
-                        $v >= $A or next;
                         $k == 1 and is_prime($v) and next;
                         ($v - 1) % znorder($base, $q) == 0 or next;
                         $callback->($v);

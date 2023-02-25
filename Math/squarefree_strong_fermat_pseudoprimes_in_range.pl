@@ -47,9 +47,12 @@ sub squarefree_strong_fermat_pseudoprimes_in_range ($A, $B, $k, $base, $callback
             $t += $L while ($t < $lo);
 
             for (my $p = $t ; $p <= $hi ; $p += $L) {
+
                 is_prime($p) || next;
-                my $valuation = valuation($p - 1, 2);
-                if ($valuation > $k_exp and powmod($base, ($p - 1) >> ($valuation - $k_exp), $p) == ($congr % $p)) {
+                $base % $p == 0 and next;
+
+                my $val = valuation($p - 1, 2);
+                if ($val > $k_exp and powmod($base, ($p - 1) >> ($val - $k_exp), $p) == ($congr % $p)) {
                     my $n = $m * $p;
                     if (($n - 1) % znorder($base, $p) == 0) {
                         $callback->($n);
@@ -64,9 +67,9 @@ sub squarefree_strong_fermat_pseudoprimes_in_range ($A, $B, $k, $base, $callback
 
             $base % $p == 0 and next;
 
-            my $valuation = valuation($p - 1, 2);
-            $valuation > $k_exp                                                   or next;
-            powmod($base, ($p - 1) >> ($valuation - $k_exp), $p) == ($congr % $p) or next;
+            my $val = valuation($p - 1, 2);
+            $val > $k_exp                                                   or next;
+            powmod($base, ($p - 1) >> ($val - $k_exp), $p) == ($congr % $p) or next;
 
             my $z = znorder($base, $p);
             gcd($m, $z) == 1 or next;
