@@ -19,6 +19,8 @@ sub lucas_carmichael_from_multiple ($m, $callback) {
     my $u = Math::GMPz::Rmpz_init();
     my $v = Math::GMPz::Rmpz_init();
 
+    is_square_free($m) || return;
+
     my $L = lcm(map { addint($_, 1) } factor($m));
 
     $m = Math::GMPz->new("$m");

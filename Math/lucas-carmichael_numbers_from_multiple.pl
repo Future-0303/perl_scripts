@@ -15,6 +15,8 @@ use ntheory qw(:all);
 
 sub lucas_carmichael_from_multiple ($m, $callback) {
 
+    is_square_free($m) || return;
+
     my $L = lcm(map { addint($_, 1) } factor($m));
     my $v = mulmod(invmod($m, $L) // (return), -1, $L);
 
