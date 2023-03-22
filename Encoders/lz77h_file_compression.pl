@@ -102,9 +102,8 @@ sub main {
     }
 }
 
-sub lz77_compression ($str) {
+sub lz77_compression ($str, $uncompressed, $indices, $lengths) {
 
-    my @rep;
     my $la = 0;
 
     my $prefix = '';
@@ -129,12 +128,14 @@ sub lz77_compression ($str) {
 
         --$n;
         my $c = $bytes[$la + $n];
-        push @rep, [$p, $n, $c];
+        push @$indices,      $p;
+        push @$lengths,      $n;
+        push @$uncompressed, $c;
         $la += $n + 1;
         $prefix .= $token;
     }
 
-    return \@rep;
+    return;
 }
 
 sub lz77_decompression ($uncompressed, $indices, $lengths) {
@@ -142,9 +143,7 @@ sub lz77_decompression ($uncompressed, $indices, $lengths) {
     my $ret   = '';
     my $chunk = '';
 
-    my $end = $#{$uncompressed};
-
-    for (my $i = 0 ; $i <= $end ; ++$i) {
+    foreach my $i (0 .. $#{$uncompressed}) {
         $chunk .= substr($chunk, $indices->[$i], $lengths->[$i]) . $uncompressed->[$i];
         if (length($chunk) >= CHUNK_SIZE) {
             $ret .= $chunk;
@@ -249,6 +248,9 @@ sub decode_huffman_entry ($fh) {
     if ($enc_len > 0) {
 
         my $enc_data = '';
+        read($fh, $enc_data, $enc_len >> 3);
+        $enc_data = unpack('B*', $enc_data);
+
         while (length($enc_data) < $enc_len) {
             $enc_data .= unpack('B*', getc($fh));
         }
@@ -278,23 +280,19 @@ sub lz77h_compress_file ($input, $output) {
     # Print the header
     print $out_fh $header;
 
-    my @uncompressed;
-    my @lengths;
-    my $indices = '';
+    my (@uncompressed, @indices, @lengths);
 
     # Compress data
     while (read($fh, (my $chunk), CHUNK_SIZE)) {
-        my $compressed_data = lz77_compression($chunk);
-        foreach my $entry (@$compressed_data) {
-            $indices .= pack('S', $entry->[0]);
-            push @lengths,      $entry->[1];
-            push @uncompressed, ord($entry->[2]);
-        }
+        lz77_compression($chunk, \@uncompressed, \@indices, \@lengths);
     }
 
-    create_huffman_entry(\@uncompressed,           $out_fh);
-    create_huffman_entry([unpack('C*', $indices)], $out_fh);
-    create_huffman_entry(\@lengths,                $out_fh);
+    @indices      = unpack('C*', pack('S*', @indices));
+    @uncompressed = unpack('C*', join('', @uncompressed));
+
+    create_huffman_entry(\@uncompressed, $out_fh);
+    create_huffman_entry(\@indices,      $out_fh);
+    create_huffman_entry(\@lengths,      $out_fh);
 
     # Close the file
     close $out_fh;
