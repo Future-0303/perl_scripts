@@ -2,7 +2,7 @@
 
 # Author: Trizen
 # Date: 15 December 2022
-# Edit: 08 May 2023
+# Edit: 08 June 2023
 # https://github.com/trizen
 
 # Compress/decompress files using LZ77 compression + integers encoding + Huffman coding.
@@ -15,10 +15,11 @@ use experimental qw(signatures);
 
 use Getopt::Std    qw(getopts);
 use File::Basename qw(basename);
+use List::Util     qw(max);
 
 use constant {
     PKGNAME => 'LZIH',
-    VERSION => '0.01',
+    VERSION => '0.02',
     FORMAT  => 'lzih',
 
     COMPRESSED_BYTE   => chr(1),
@@ -26,7 +27,7 @@ use constant {
     CHUNK_SIZE        => 1 << 16,    # higher value = better compression
 };
 
-use constant {SIGNATURE => "LZIH" . chr(1)};
+use constant {SIGNATURE => "LZIH" . chr(2)};
 
 sub usage {
     my ($code) = @_;
@@ -294,10 +295,12 @@ sub create_huffman_entry ($bytes, $out_fh) {
     my ($h, $rev_h) = mktree($bytes);
     my $enc = huffman_encode($bytes, $h);
 
+    my $max_symbol = max(@$bytes);
+
     my @lengths;
     my $codes = '';
 
-    foreach my $i (0 .. 255) {
+    foreach my $i (0 .. $max_symbol) {
         my $c = $h->{$i} // '';
         $codes .= $c;
         push @lengths, length($c);
@@ -331,10 +334,6 @@ sub decode_huffman_entry ($fh) {
     my @codes;
     my $codes_len = 0;
     my @lengths   = @{decode_integers($fh)};
-
-    if (scalar(@lengths) != 256) {
-        die "Invalid Huffman entry!";
-    }
 
     foreach my $i (0 .. $#lengths) {
         my $l = $lengths[$i];
