@@ -31,6 +31,14 @@ use constant {
 
 use constant {SIGNATURE => "LZHD" . chr(1)};
 
+# [distance value, offset bits]
+my @DISTANCE_SYMBOLS = ([0, 0], [1, 0], [2, 0], [3, 0], [4, 0]);
+
+until ($DISTANCE_SYMBOLS[-1][0] > CHUNK_SIZE) {
+    push @DISTANCE_SYMBOLS, [int($DISTANCE_SYMBOLS[-1][0] * (4 / 3)), $DISTANCE_SYMBOLS[-1][1] + 1];
+    push @DISTANCE_SYMBOLS, [int($DISTANCE_SYMBOLS[-1][0] * (3 / 2)), $DISTANCE_SYMBOLS[-1][1]];
+}
+
 sub usage {
     my ($code) = @_;
     print <<"EOH";
@@ -215,7 +223,7 @@ sub encode_integers ($integers) {
         $compressed .= pack('B*', $bits);
     }
 
-    return \$compressed;
+    return $compressed;
 }
 
 sub decode_integers ($fh) {
@@ -308,7 +316,7 @@ sub create_huffman_entry ($bytes, $out_fh) {
         push @lengths, length($c);
     }
 
-    print $out_fh ${encode_integers(\@lengths)};
+    print $out_fh encode_integers(\@lengths);
     print $out_fh pack("B*", $codes);
     print $out_fh pack("N",  length($enc));
     print $out_fh pack("B*", $enc);
@@ -363,44 +371,18 @@ sub decode_huffman_entry ($fh) {
     return '';
 }
 
-my @distance_symbols = (
-
-    # [distance value, offset bits]
-    [0,  0],
-    [1,  0],
-    [2,  0],
-    [3,  0],
-    [4,  0],
-    [5,  1],
-    [7,  1],
-    [9,  2],
-    [13, 2],
-    [17, 3],
-    [25, 3],
-    [33, 4],
-    [49, 4],
-    [65, 5],
-    [97, 5],
-                       );
-
-until ($distance_symbols[-1][0] > CHUNK_SIZE) {
-    push @distance_symbols, [int($distance_symbols[-1][0] * (4 / 3)), $distance_symbols[-1][1] + 1,];
-
-    push @distance_symbols, [int($distance_symbols[-1][0] * (3 / 2)), $distance_symbols[-1][1],];
-}
-
 sub encode_distances ($distances, $out_fh) {
 
     my @symbols;
     my $offset_bits = '';
 
     foreach my $dist (@$distances) {
-        foreach my $i (0 .. $#distance_symbols) {
-            if ($distance_symbols[$i][0] > $dist) {
+        foreach my $i (0 .. $#DISTANCE_SYMBOLS) {
+            if ($DISTANCE_SYMBOLS[$i][0] > $dist) {
                 push @symbols, $i - 1;
 
-                if ($distance_symbols[$i - 1][1] > 0) {
-                    $offset_bits .= sprintf('%0*b', $distance_symbols[$i - 1][1], $dist - $distance_symbols[$i - 1][0]);
+                if ($DISTANCE_SYMBOLS[$i - 1][1] > 0) {
+                    $offset_bits .= sprintf('%0*b', $DISTANCE_SYMBOLS[$i - 1][1], $dist - $DISTANCE_SYMBOLS[$i - 1][0]);
                 }
                 last;
             }
@@ -417,14 +399,14 @@ sub decode_distances ($fh) {
     my $bits_len = 0;
 
     foreach my $i (@symbols) {
-        $bits_len += $distance_symbols[$i][1];
+        $bits_len += $DISTANCE_SYMBOLS[$i][1];
     }
 
     my $bits = read_bits($fh, $bits_len);
 
     my @distances;
     foreach my $i (@symbols) {
-        push @distances, $distance_symbols[$i][0] + oct('0b' . substr($bits, 0, $distance_symbols[$i][1], ''));
+        push @distances, $DISTANCE_SYMBOLS[$i][0] + oct('0b' . substr($bits, 0, $DISTANCE_SYMBOLS[$i][1], ''));
     }
 
     return \@distances;
