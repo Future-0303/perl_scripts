@@ -8,6 +8,23 @@
 
 use 5.036;
 
+sub read_bits ($fh, $bits_len) {
+
+    my $data = '';
+    read($fh, $data, $bits_len >> 3);
+    $data = unpack('B*', $data);
+
+    while (length($data) < $bits_len) {
+        $data .= unpack('B*', getc($fh) // return undef);
+    }
+
+    if (length($data) > $bits_len) {
+        $data = substr($data, 0, $bits_len);
+    }
+
+    return $data;
+}
+
 sub encode_integers ($integers) {
 
     my @counts;
@@ -44,36 +61,32 @@ sub encode_integers ($integers) {
     my $bits = '';
     foreach my $pair (@counts) {
         my ($blen, $len) = @$pair;
-
         foreach my $symbol (splice(@$integers, 0, $len)) {
             $bits .= sprintf("%0*b", $blen, $symbol);
         }
-
-        if (length($bits) % 8 == 0) {
-            $compressed .= pack('B*', $bits);
-            $bits = '';
-        }
     }
 
-    if ($bits ne '') {
-        $compressed .= pack('B*', $bits);
-    }
-
+    $compressed .= pack('B*', $bits);
     return $compressed;
 }
 
 sub decode_integers ($str) {
 
-    my $count_len = ord(substr($str, 0, 1, ''));
+    open my $fh, '<:raw', \$str;
+
+    my $count_len = ord(getc($fh));
+
     my @counts;
+    my $bits_len = 0;
 
     for (1 .. $count_len) {
-        my $blen = ord(substr($str, 0, 1, ''));
-        my $len  = unpack('N', join('', map { substr($str, 0, 1, '') } 1 .. 4));
-        push(@counts, [$blen + 0, $len + 0]) if ($len > 0);
+        my $blen = ord(getc($fh));
+        my $len  = unpack('N', join('', map { getc($fh) } 1 .. 4));
+        push @counts, [$blen + 0, $len + 0];
+        $bits_len += $blen * $len;
     }
 
-    my $bits = unpack('B*', $str);
+    my $bits = read_bits($fh, $bits_len);
 
     my @chunks;
     foreach my $pair (@counts) {
