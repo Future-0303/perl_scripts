@@ -25,13 +25,8 @@ sub elias_encoding ($integers) {
 
     my $bitstring = '';
     foreach my $k (scalar(@$integers), @$integers) {
-        if ($k == 0) {
-            $bitstring .= '0';
-        }
-        else {
-            my $t = sprintf('%b', $k);
-            $bitstring .= ('1' x length($t)) . '0' . substr($t, 1);
-        }
+        my $t = sprintf('%b', $k + 1);
+        $bitstring .= ('1' x (length($t) - 1)) . '0' . substr($t, 1);
     }
 
     pack('B*', $bitstring);
@@ -42,20 +37,15 @@ sub elias_decoding ($str) {
     open my $fh, '<:raw', \$str;
 
     my @ints;
-    my $len = 0;
-    my $buffer;
+    my $len    = 0;
+    my $buffer = '';
 
     for (my $k = 0 ; $k <= $len ; ++$k) {
 
-        my $bit_len = 0;
-        ++$bit_len while (read_bit($fh, \$buffer) eq '1');
+        my $bl = 0;
+        ++$bl while (read_bit($fh, \$buffer) eq '1');
 
-        if ($bit_len > 0) {
-            push @ints, oct('0b' . '1' . join('', map { read_bit($fh, \$buffer) } 1 .. ($bit_len - 1)));
-        }
-        else {
-            push @ints, 0;
-        }
+        push @ints, oct('0b' . '1' . join('', map { read_bit($fh, \$buffer) } 1 .. $bl)) - 1;
 
         if ($k == 0) {
             $len = pop(@ints);
@@ -76,5 +66,5 @@ my $decoded = elias_decoding($str);
 join(' ', @integers) eq join(' ', @$decoded) or die "Decoding error";
 
 __END__
-Encoded length: 1890
-Rawdata length: 3597
+Encoded length: 1777
+Rawdata length: 3594

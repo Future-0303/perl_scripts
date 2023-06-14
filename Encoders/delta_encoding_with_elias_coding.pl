@@ -1,10 +1,10 @@
 #!/usr/bin/perl
 
 # Author: Trizen
-# Date: 13 June 2023
+# Date: 14 June 2023
 # https://github.com/trizen
 
-# Implementation of the Delta encoding scheme, optimized for large deltas, using Elias coding.
+# Implementation of the Delta encoding scheme, combined with Elias gamma encoding, optimized for moderately large deltas.
 
 # Reference:
 #   Data Compression (Summer 2023) - Lecture 6 - Delta Compression and Prediction
@@ -12,13 +12,24 @@
 
 use 5.036;
 
-sub delta_encode ($bytes) {
+sub read_bit ($fh, $bitstring) {
+
+    if (($$bitstring // '') eq '') {
+        $$bitstring = unpack('b*', getc($fh) // return undef);
+    }
+
+    chop($$bitstring);
+}
+
+sub delta_encode ($integers) {
 
     my @deltas;
     my $prev = 0;
 
-    while (@$bytes) {
-        my $curr = shift(@$bytes);
+    unshift(@$integers, scalar(@$integers));
+
+    while (@$integers) {
+        my $curr = shift(@$integers);
         push @deltas, $curr - $prev;
         $prev = $curr;
     }
@@ -31,34 +42,42 @@ sub delta_encode ($bytes) {
         }
         else {
             my $t = sprintf('%b', abs($d));
-            $bitstring .= ('1' . (($d < 0) ? '0' : '1') . ('1' x (length($t) - 1)) . '0' . substr($t, 1));
+            $bitstring .= '1' . (($d < 0) ? '0' : '1') . ('1' x (length($t) - 1)) . '0' . substr($t, 1);
         }
     }
 
-    return $bitstring;
+    pack('B*', $bitstring);
 }
 
-sub delta_decode ($bitstring) {
+sub delta_decode ($str) {
 
-    my @bits = split(//, $bitstring);
+    open my $fh, '<:raw', \$str;
+
     my @deltas;
+    my $buffer = '';
+    my $len    = 0;
 
-    while (@bits) {
-        my $bit = shift(@bits);
+    for (my $k = 0 ; $k <= $len ; ++$k) {
+        my $bit = read_bit($fh, \$buffer);
+
         if ($bit eq '0') {
             push @deltas, 0;
         }
         else {
-            my $bit = shift(@bits);
+            my $bit = read_bit($fh, \$buffer);
             my $n   = 0;
-            ++$n while (shift(@bits) eq '1');
-            my $d = oct('0b1' . join('', map { shift(@bits) } 1 .. $n));
+            ++$n while (read_bit($fh, \$buffer) eq '1');
+            my $d = oct('0b1' . join('', map { read_bit($fh, \$buffer) } 1 .. $n));
             push @deltas, ($bit eq '1' ? $d : -$d);
+        }
+
+        if ($k == 0) {
+            $len = pop(@deltas);
         }
     }
 
     my @acc;
-    my $prev = 0;
+    my $prev = $len;
 
     foreach my $d (@deltas) {
         $prev += $d;
@@ -68,15 +87,15 @@ sub delta_decode ($bitstring) {
     return \@acc;
 }
 
-my $str = "TOBEORNOTTOBEORTOBEORNOT";
+my @integers = map { int(rand($_)) } 1 .. 1000;
+my $str      = delta_encode([@integers]);
 
-my $encoded = delta_encode([unpack('C*', $str)]);
-my $decoded = delta_decode($encoded);
+say "Encoded length: ", length($str);
+say "Rawdata length: ", length(join(' ', @integers));
 
-say "Encoded: ", "$encoded";
-say "Decoded: ", pack('C*', @$decoded);
+my $decoded = delta_decode($str);
 
-$str eq pack('C*', @$decoded) or die "error";
+join(' ', @integers) eq join(' ', @$decoded) or die "Decoding error";
 
 {
     open my $fh, '<:raw', __FILE__;
@@ -87,5 +106,5 @@ $str eq pack('C*', @$decoded) or die "error";
 }
 
 __END__
-Encoded: 1111111100101001011001101110101111011111100101110110110001101111001010110011011101011110111111001011101111001011001101110101111011111100101110110110001101111001
-Decoded: TOBEORNOTTOBEORTOBEORNOT
+Encoded length: 1882
+Rawdata length: 3626
