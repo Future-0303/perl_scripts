@@ -547,7 +547,6 @@ sub encode_alphabet ($alphabet) {
     @table{@$alphabet} = ();
 
     my $populated = 0;
-    my $bitstring = '';
     my @marked;
 
     for (my $i = 0 ; $i <= 255 ; $i += 32) {
@@ -574,10 +573,10 @@ sub encode_alphabet ($alphabet) {
     say "Marked    : @marked";
     say "Delta len : ", length($delta);
 
-    $bitstring .= chr($populated);
-    $bitstring .= $delta;
-
-    return $bitstring;
+    my $encoded = '';
+    $encoded .= chr($populated);
+    $encoded .= $delta;
+    return $encoded;
 }
 
 sub decode_alphabet ($fh) {
