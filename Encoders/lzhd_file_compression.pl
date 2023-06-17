@@ -9,11 +9,7 @@
 
 # Encoding the distances/indices using a DEFLATE-like approach.
 
-use 5.020;
-use strict;
-use warnings;
-
-use experimental qw(signatures);
+use 5.036;
 
 use Getopt::Std    qw(getopts);
 use File::Basename qw(basename);
@@ -29,14 +25,23 @@ use constant {
     CHUNK_SIZE        => 1 << 16,    # higher value = better compression
 };
 
-use constant {SIGNATURE => "LZHD" . chr(2)};
+use constant {SIGNATURE => uc(FORMAT) . chr(2)};
 
 # [distance value, offset bits]
-my @DISTANCE_SYMBOLS = ([0, 0], [1, 0], [2, 0], [3, 0], [4, 0]);
+my @DISTANCE_SYMBOLS = map { [$_, 0] } (0 .. 4);
 
 until ($DISTANCE_SYMBOLS[-1][0] > CHUNK_SIZE) {
     push @DISTANCE_SYMBOLS, [int($DISTANCE_SYMBOLS[-1][0] * (4 / 3)), $DISTANCE_SYMBOLS[-1][1] + 1];
     push @DISTANCE_SYMBOLS, [int($DISTANCE_SYMBOLS[-1][0] * (3 / 2)), $DISTANCE_SYMBOLS[-1][1]];
+}
+
+my @DISTANCE_INDICES;
+
+foreach my $i (0 .. $#DISTANCE_SYMBOLS) {
+    my ($min, $bits) = @{$DISTANCE_SYMBOLS[$i]};
+    foreach my $k ($min .. $min + (1 << $bits) - 1) {
+        $DISTANCE_INDICES[$k] = $i;
+    }
 }
 
 sub usage {
@@ -103,12 +108,12 @@ sub main {
             <STDIN> =~ /^y/i || exit 17;
         }
 
-        lz77h_decompress_file($input, $output)
+        decompress_file($input, $output)
           || die "$0: error: decompression failed!\n";
     }
     elsif ($input !~ $ext || (defined($output) && $output =~ $ext)) {
         $output //= basename($input) . '.' . FORMAT;
-        lz77h_compress_file($input, $output)
+        compress_file($input, $output)
           || die "$0: error: compression failed!\n";
     }
     else {
@@ -305,7 +310,7 @@ sub create_huffman_entry ($bytes, $out_fh) {
     my ($h, $rev_h) = mktree_from_freq(\%freq);
     my $enc = huffman_encode($bytes, $h);
 
-    my $max_symbol = max(@$bytes);
+    my $max_symbol = max(@$bytes) // 0;
 
     my @freqs;
     my $codes = '';
@@ -354,15 +359,14 @@ sub encode_distances ($distances, $out_fh) {
     my $offset_bits = '';
 
     foreach my $dist (@$distances) {
-        foreach my $i (0 .. $#DISTANCE_SYMBOLS) {
-            if ($DISTANCE_SYMBOLS[$i][0] > $dist) {
-                push @symbols, $i - 1;
 
-                if ($DISTANCE_SYMBOLS[$i - 1][1] > 0) {
-                    $offset_bits .= sprintf('%0*b', $DISTANCE_SYMBOLS[$i - 1][1], $dist - $DISTANCE_SYMBOLS[$i - 1][0]);
-                }
-                last;
-            }
+        my $i = $DISTANCE_INDICES[$dist];
+        my ($min, $bits) = @{$DISTANCE_SYMBOLS[$i]};
+
+        push @symbols, $i;
+
+        if ($bits > 0) {
+            $offset_bits .= sprintf('%0*b', $bits, $dist - $min);
         }
     }
 
@@ -390,7 +394,7 @@ sub decode_distances ($fh) {
 }
 
 # Compress file
-sub lz77h_compress_file ($input, $output) {
+sub compress_file ($input, $output) {
 
     open my $fh, '<:raw', $input
       or die "Can't open file <<$input>> for reading: $!";
@@ -431,7 +435,7 @@ sub lz77h_compress_file ($input, $output) {
 }
 
 # Decompress file
-sub lz77h_decompress_file ($input, $output) {
+sub decompress_file ($input, $output) {
 
     # Open and validate the input file
     open my $fh, '<:raw', $input;
