@@ -243,10 +243,7 @@ sub ac_encode ($bytes_arr) {
             elsif ((($low & SMSB) == SMSB) and (($high & SMSB) == 0)) {
 
                 $low ^= SMSB;
-                ##$low = (($low & MSB) >> 1) | ($low & (SMSB - 1));
-
                 $high -= SMSB if ($high >= SMSB);
-                ##$high = (($high & MSB) >> 1) | ($high & (SMSB - 1));
 
                 $low  <<= 1;
                 $high <<= 1;
@@ -337,13 +334,8 @@ sub ac_decode ($fh, $freq) {
             elsif ((($low & SMSB) == SMSB) and (($high & SMSB) == 0)) {
 
                 $low ^= SMSB;
-                ##$low = (($low & MSB) >> 1) | ($low & (SMSB - 1));
-
                 $high -= SMSB;
-                ##$high = (($high & MSB) >> 1) | ($high & (SMSB - 1));
-
-                $enc -= SMSB if ($enc >= SMSB);
-                ##$enc = (($enc & MSB) >> 1) | ($enc & (SMSB - 1));
+                $enc  -= SMSB if ($enc >= SMSB);
 
                 $low  <<= 1;
                 $high <<= 1;
@@ -445,8 +437,11 @@ sub create_ac_entry ($bytes, $out_fh) {
 
     my ($enc, $freq) = ac_encode($bytes);
 
+    my $max_symbol = max(keys %$freq);
+    say "Max symbol: $max_symbol\n";
+
     my @freqs;
-    foreach my $i (0 .. max(keys %$freq)) {
+    foreach my $i (0 .. $max_symbol) {
         push @freqs, $freq->{$i} // 0;
     }
 
@@ -726,7 +721,7 @@ sub encode_alphabet ($alphabet) {
 
     say "Populated : ", sprintf('%08b', $populated);
     say "Marked    : @marked";
-    say "Delta len : ", length($delta), "\n";
+    say "Delta len : ", length($delta);
 
     my $encoded = '';
     $encoded .= chr($populated);
