@@ -438,16 +438,14 @@ sub create_ac_entry ($bytes, $out_fh) {
 
     say "Max symbol: $max_symbol\n";
 
-    print $out_fh delta_encode([$max_symbol]);
-    print $out_fh pack("N",  length($enc));
+    print $out_fh delta_encode([$max_symbol, length($enc)], 1);
     print $out_fh pack("B*", $enc);
 }
 
 sub decode_ac_entry ($fh) {
 
-    my ($max_symbol) = @{delta_decode($fh)};
+    my ($max_symbol, $enc_len) = @{delta_decode($fh, 1)};
 
-    my $enc_len = unpack('N', join('', map { getc($fh) } 1 .. 4));
     say "Encoded length: $enc_len\n";
 
     if ($enc_len > 0) {
