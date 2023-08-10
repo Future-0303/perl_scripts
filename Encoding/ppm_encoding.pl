@@ -63,21 +63,22 @@ sub encode ($symbols, $alphabet) {
 
     my @enc;
     my @prev;
+    my $s = join(' ', @prev);
 
-    my @ctx = ({join(' ', @prev) => {freq => freq($alphabet)}},);
+    my @ctx = ({$s => {freq => freq($alphabet)}},);
 
     foreach my $i (1 .. CONTEXTS_NUM) {
-        push @ctx, {join(' ', @prev) => {freq => freq([ESCAPE_SYMBOL])}};
+        push @ctx, {$s => {freq => freq([ESCAPE_SYMBOL])}};
     }
 
     foreach my $c (@ctx) {
-        $c->{join(' ', @prev)}{tree} = (mktree_from_freq($c->{join(' ', @prev)}{freq}))[0];
+        $c->{$s}{tree} = (mktree_from_freq($c->{$s}{freq}))[0];
     }
 
     foreach my $symbol (@$symbols) {
 
         foreach my $k (reverse(0 .. $#ctx)) {
-            my $s = join(' ', @prev[max($#prev - $k + 2, 0) .. $#prev]);
+            $s = join(' ', @prev[max($#prev - $k + 2, 0) .. $#prev]);
 
             if (!exists($ctx[$k]{$s})) {
                 $ctx[$k]{$s}{freq} = freq([ESCAPE_SYMBOL]);
