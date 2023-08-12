@@ -307,7 +307,14 @@ sub ac_decode ($bits, $pow2, $freq) {
     my $enc = Math::GMPz->new($bits, 2);
     Math::GMPz::Rmpz_mul_2exp($enc, $enc, $pow2);
 
-    my $base = sum(values %$freq);
+    my $base = sum(values %$freq) // 0;
+
+    if ($base == 0) {
+        return [];
+    }
+    elsif ($base == 1) {
+        return [keys %$freq];
+    }
 
     # Create the cumulative frequency table
     my %cf = cumulative_freq($freq);
@@ -358,7 +365,7 @@ sub create_ac_entry ($bytes, $out_fh) {
     my ($enc, $pow, $freq) = ac_encode($bytes);
 
     my @freqs;
-    my $max_symbol = max(keys %$freq);
+    my $max_symbol = max(keys %$freq) // 0;
 
     foreach my $k (0 .. $max_symbol) {
         push @freqs, $freq->{$k} // 0;
