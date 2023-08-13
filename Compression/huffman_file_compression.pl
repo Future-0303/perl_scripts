@@ -30,7 +30,7 @@ use constant {
              };
 
 use constant {
-              CHUNK_SIZE => 1024 * 1024,           # 1 MB
+              CHUNK_SIZE => 1 << 15,
               SIGNATURE  => uc(FORMAT) . chr(3),
              };
 
