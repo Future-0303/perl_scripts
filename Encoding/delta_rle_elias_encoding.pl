@@ -2,9 +2,12 @@
 
 # Implementation of Delta + Run-length + Elias coding, for encoding arbitrary integers.
 
-# Reference:
+# References:
 #   Data Compression (Summer 2023) - Lecture 5 - Basic Techniques
 #   https://youtube.com/watch?v=TdFWb8mL5Gk
+#
+#   Data Compression (Summer 2023) - Lecture 6 - Delta Compression and Prediction
+#   https://youtube.com/watch?v=-3H_eDbWNEU
 
 use 5.036;
 
