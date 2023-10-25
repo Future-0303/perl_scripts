@@ -3,6 +3,7 @@
 # Author: Daniel "Trizen" Șuteu
 # License: GPLv3
 # Date: 26 August 2015
+# Edit: 25 October 2023
 # Website: https://github.com/trizen
 
 # Find images that look similar.
@@ -17,14 +18,15 @@ use warnings;
 use experimental 'bitwise';
 
 use Image::Magick qw();
-use List::Util qw(sum);
-use File::Find qw(find);
-use Getopt::Long qw(GetOptions);
+use List::Util    qw(sum);
+use File::Find    qw(find);
+use Getopt::Long  qw(GetOptions);
 
-my $width      = 64;
-my $height     = 64;
-my $percentage = 50;
+my $width      = 32;
+my $height     = 32;
+my $percentage = 90;
 
+my $keep_only   = undef;
 my $img_formats = '';
 my $resize_to   = $width . 'x' . $height;
 
@@ -32,7 +34,7 @@ my @img_formats = qw(
   jpeg
   jpg
   png
-  );
+);
 
 sub help {
     my ($code) = @_;
@@ -41,9 +43,12 @@ sub help {
 usage: $0 [options] [dir]
 
 options:
-    -p  --percentage=i  : mark the images as similar based on this percentage
+    -p  --percentage=i  : minimum similarity percentage (default: $percentage)
     -r  --resize-to=s   : resize images to this resolution (default: $resize_to)
     -f  --formats=s,s   : specify more image formats (default: @img_formats)
+    -k  --keep=s        : keep only the 'smallest' or 'largest' image from each group
+
+WARNING: option '-k' permanently removes your images!
 
 example:
     perl $0 -p 75 -r '8x8' ~/Pictures
@@ -56,6 +61,7 @@ GetOptions(
            'p|percentage=i' => \$percentage,
            'r|resize-to=s'  => \$resize_to,
            'f|formats=s'    => \$img_formats,
+           'k|keep=s'       => \$keep_only,
            'h|help'         => sub { help(0) },
           )
   or die("Error in command line arguments");
@@ -70,10 +76,6 @@ my $img_formats_re = do {
     qr/\.(@img_formats)\z/i;
 };
 
-sub avg {
-    ($_[0] + $_[1] + $_[2]) / 3;
-}
-
 #<<<
 sub alike_percentage {
     ((($_[0] ^. $_[1]) =~ tr/\0//) / $size)**2 * 100;
@@ -85,7 +87,10 @@ sub fingerprint {
 
     my $img = Image::Magick->new;
     $img->Read(filename => $image) && return;
-    $img->AdaptiveResize(width => $width, height => $height) && return;
+
+    $img->AdaptiveResize(width => $width, height => $height) && return;   # balanced
+    ## $img->Resize(width => $width, height => $height) && return;        # better, but slower
+    ## $img->Resample(width => $width, height => $height) && return;      # faster, but worse
 
     my @pixels = $img->GetPixels(
                                  map       => 'RGB',
@@ -96,21 +101,14 @@ sub fingerprint {
                                  normalize => 1,
                                 );
 
-    my $i = 0;
     my @averages;
 
     while (@pixels) {
-
-        my $x = int($i % $width);
-        my $y = int($i / $width);
-
-        push @averages, avg(splice(@pixels, 0, 3));
-
-        ++$i;
+        push @averages, sum(splice(@pixels, 0, 3))/3;
     }
 
     my $avg = sum(@averages) / @averages;
-    join('', map { $_ < $avg ? 1 : 0 } @averages);
+    join('', map { ($_ < $avg) ? 1 : 0 } @averages);
 }
 
 sub find_similar_images(&@) {
@@ -125,7 +123,7 @@ sub find_similar_images(&@) {
             push @files,
               {
                 fingerprint => fingerprint($_) // return,
-                filename => $_,
+                filename    => $_,
               };
         }
     } => @_;
@@ -149,7 +147,7 @@ sub find_similar_images(&@) {
     #
     my @alike;
     foreach my $root (
-        map { $_->[0] }
+        map  { $_->[0] }
         sort { ($a->[1] <=> $b->[1]) || ($b->[2] <=> $a->[2]) }
         map {
             my $keys = keys(%{$alike{$_}});
@@ -183,7 +181,30 @@ sub find_similar_images(&@) {
 @ARGV || help(1);
 find_similar_images {
     my ($score, $files) = @_;
-    printf("=> Similarity: %.0f%%\n", $score), say join("\n", sort @{$files});
+
+    printf("=> Similarity: %.0f%%\n", $score);
+    say join("\n", sort @{$files});
     say "-" x 80;
-}
-@ARGV;
+
+    if (defined($keep_only)) {
+
+        my @existent_files = grep { -f $_ } @$files;
+
+        scalar(@existent_files) > 1 or return;
+
+        my @sorted_by_size = map { $_->[0] } sort { $a->[1] <=> $b->[1] } map { [$_, -s $_] } @existent_files;
+        if ($keep_only =~ /large/i) {
+            pop(@sorted_by_size);
+        }
+        elsif ($keep_only =~ /small/i) {
+            shift(@sorted_by_size);
+        }
+        else {
+            die "error: unknown value <<$keep_only>> for option `-k`!\n";
+        }
+        foreach my $file (@sorted_by_size) {
+            say "Removing: $file";
+            unlink($file) or warn "Failed to remove: $!";
+        }
+    }
+} @ARGV;
