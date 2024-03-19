@@ -252,7 +252,7 @@ sub lz77_decompression ($uncompressed, $indices, $lengths) {
     my $chunk = '';
 
     foreach my $i (0 .. $#{$uncompressed}) {
-        $chunk .= substr($chunk, $indices->[$i], $lengths->[$i]) . $uncompressed->[$i];
+        $chunk .= substr($chunk, $indices->[$i], $lengths->[$i]) . chr($uncompressed->[$i]);
         if (length($chunk) >= CHUNK_SIZE) {
             $ret .= $chunk;
             $chunk = '';
@@ -343,10 +343,10 @@ sub decode_huffman_entry ($fh) {
     my $enc_len = unpack('N', join('', map { getc($fh) // die "error" } 1 .. 4));
 
     if ($enc_len > 0) {
-        return pack('C*', @{huffman_decode(read_bits($fh, $enc_len), $rev_dict)});
+        return huffman_decode(read_bits($fh, $enc_len), $rev_dict);
     }
 
-    return '';
+    return [];
 }
 
 # Compress file
@@ -395,11 +395,11 @@ sub decompress_file ($input, $output) {
     open my $out_fh, '>:raw', $output
       or die "Can't open file <<$output>> for writing: $!";
 
-    my @uncompressed = split(//, decode_huffman_entry($fh));
-    my @indices      = unpack('S*', decode_huffman_entry($fh));
-    my @lengths      = unpack('C*', decode_huffman_entry($fh));
+    my $uncompressed = decode_huffman_entry($fh);
+    my @indices      = unpack('S*', pack('C*', @{decode_huffman_entry($fh)}));
+    my $lengths      = decode_huffman_entry($fh);
 
-    print $out_fh lz77_decompression(\@uncompressed, \@indices, \@lengths);
+    print $out_fh lz77_decompression($uncompressed, \@indices, $lengths);
 
     # Close the file
     close $fh;
