@@ -5,7 +5,7 @@
 # Edit: 20 June 2023
 # https://github.com/trizen
 
-# Compress/decompress files using Burrows-Wheeler Transform (BWT) + LZ77 compression + Huffman coding.
+# Compress/decompress files using Burrows-Wheeler Transform (BWT) + Move-to-front transform (MTF) + LZ77 compression (LZSS) + Huffman coding.
 
 # Encoding the literals and the pointers using a DEFLATE-like approach.
 
