@@ -41,16 +41,16 @@ open my $out_fh, '>:raw', $output
 print $out_fh $MAGIC, $CM, $FLAGS, $MTIME, $XFLAGS, $OS;
 
 my $total_length = 0;
+my $block_type   = '00';                                # 00 = store; 10 = LZSS + Fixed codes; 01 = LZSS + Dynamic codes
 my $crc32        = Digest::CRC->new(type => "crc32");
 
 while (read($in_fh, (my $chunk), CHUNK_SIZE)) {
 
     my $chunk_len = length($chunk);
-    my $len       = int2bits($chunk_len, 16);
-    my $nlen      = $len =~ s{(.)}{$1 ^ 1}ger;
+    my $len       = int2bits($chunk_len,             16);
+    my $nlen      = int2bits((~$chunk_len) & 0xffff, 16);
 
-    my $is_last      = eof($in_fh) ? 1 : 0;
-    my $block_type   = '00';                                                            # 0 = store; 1 = LZSS + Fixed codes; 2 = LZSS + Dynamic codes
+    my $is_last      = eof($in_fh) ? '1' : '0';
     my $block_header = pack('b*', $is_last . $block_type . ('0' x 5) . $len . $nlen);
 
     print $out_fh $block_header;
