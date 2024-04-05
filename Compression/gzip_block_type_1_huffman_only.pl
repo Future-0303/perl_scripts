@@ -5,7 +5,7 @@
 # Edit: 05 April 2024
 # https://github.com/trizen
 
-# Create a valid Gzip container, using DEFLATE's Block Type 1 with Huffman coding only, without LZ77.
+# Create a valid Gzip container, using DEFLATE's Block Type 1 with fixed-length prefix codes only, without LZ77.
 
 # Reference:
 #   Data Compression (Summer 2023) - Lecture 11 - DEFLATE (gzip)
@@ -62,7 +62,7 @@ foreach my $i (280 .. 287) {
     $code_lengths[$i] = 8;
 }
 
-my ($dict, $rev_dict) = huffman_from_code_lengths(\@code_lengths);
+my ($dict) = huffman_from_code_lengths(\@code_lengths);
 
 while (read($in_fh, (my $chunk), CHUNK_SIZE)) {
 
