@@ -5,7 +5,7 @@
 # Edit: 09 April 2024
 # https://github.com/trizen
 
-# Create a valid Gzip container, using DEFLATE's Block Type 2 with dynamic prefix codes only, without LZ77.
+# Create a valid Gzip container, using DEFLATE's Block Type 2 with dynamic prefix codes only, without LZSS.
 
 # Reference:
 #   Data Compression (Summer 2023) - Lecture 11 - DEFLATE (gzip)
@@ -15,8 +15,11 @@ use 5.036;
 use Digest::CRC       qw();
 use File::Basename    qw(basename);
 use Compression::Util qw(:all);
+use List::Util        qw(uniq);
 
-use constant {CHUNK_SIZE => (1 << 15) - 1,};
+use constant {
+              CHUNK_SIZE => (1 << 15) - 1,    # 2^15 - 1
+             };
 
 my $MAGIC  = pack('C*', 0x1f, 0x8b);    # magic MIME type
 my $CM     = chr(0x08);                 # 0x08 = DEFLATE
@@ -44,7 +47,8 @@ my $total_length = 0;
 my $crc32        = Digest::CRC->new(type => "crc32");
 
 my $bitstring  = '';
-my $block_type = '01';    # 00 = store; 10 = LZSS + Fixed codes; 01 = LZSS + Dynamic codes
+my $block_type = '01';                                                                 # 00 = store; 10 = LZSS + Fixed codes; 01 = LZSS + Dynamic codes
+my @CL_order   = (16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15);
 
 while (read($in_fh, (my $chunk), CHUNK_SIZE)) {
 
@@ -79,7 +83,7 @@ while (read($in_fh, (my $chunk), CHUNK_SIZE)) {
     }
 
     my @CL_code;
-    foreach my $length (@LL_code_lengths, @distance_code_lengths) {
+    foreach my $length (uniq(@LL_code_lengths, @distance_code_lengths)) {
         push @CL_code, $length;
     }
 
@@ -95,7 +99,7 @@ while (read($in_fh, (my $chunk), CHUNK_SIZE)) {
         }
     }
 
-    my @CL_order = (16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15);
+    # Put the CL codes in the required order
     @CL_code_lenghts = @CL_code_lenghts[@CL_order];
 
     while (scalar(@CL_code_lenghts) > 4 and $CL_code_lenghts[-1] == 0) {
@@ -118,6 +122,7 @@ while (read($in_fh, (my $chunk), CHUNK_SIZE)) {
     $block_header .= int2bits($HLIT,  5);
     $block_header .= int2bits($HDIST, 5);
     $block_header .= int2bits($HCLEN, 4);
+
     $block_header .= $CL_code_lengths_bitstring;
     $block_header .= $LL_code_lengths_bitstring;
     $block_header .= $distance_code_lengths_bitstring;
