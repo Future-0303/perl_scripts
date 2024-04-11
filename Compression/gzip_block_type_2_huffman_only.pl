@@ -50,6 +50,10 @@ my $bitstring  = '';
 my $block_type = '01';                                                                 # 00 = store; 10 = LZSS + Fixed codes; 01 = LZSS + Dynamic codes
 my @CL_order   = (16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15);
 
+if (eof($in_fh)) {    # empty file
+    $bitstring = '1' . '10' . '0000000';
+}
+
 while (read($in_fh, (my $chunk), CHUNK_SIZE)) {
 
     my $chunk_len    = length($chunk);
