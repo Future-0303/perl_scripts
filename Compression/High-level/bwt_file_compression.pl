@@ -21,8 +21,7 @@ use constant {
     VERSION => '0.02',
     FORMAT  => 'bwt',
 
-    CHUNK_SIZE    => 1 << 17,
-    LOOKAHEAD_LEN => 128,
+    CHUNK_SIZE => 1 << 17,
 };
 
 # Container signature
