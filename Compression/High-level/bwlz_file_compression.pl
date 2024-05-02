@@ -17,7 +17,7 @@
 use 5.036;
 use Getopt::Std       qw(getopts);
 use File::Basename    qw(basename);
-use List::Util        qw(uniq max);
+use List::Util        qw(max uniq);
 use Compression::Util qw(:all);
 
 use constant {
@@ -151,7 +151,7 @@ sub decompression ($fh, $out_fh) {
         $bytes = rle4_decode($bytes);
     }
 
-    $bytes = mtf_decode($bytes, [@$alphabet]);
+    $bytes = mtf_decode($bytes, $alphabet);
 
     print $out_fh pack('C*', @{rle4_decode([unpack('C*', bwt_decode(pack('C*', @$bytes), $idx))])});
 }
@@ -176,7 +176,7 @@ sub compress_file ($input, $output) {
         compression($chunk, $out_fh);
     }
 
-    # Close the file
+    # Close the output file
     close $out_fh;
 }
 
@@ -197,7 +197,7 @@ sub decompress_file ($input, $output) {
         decompression($fh, $out_fh);
     }
 
-    # Close the file
+    # Close the files
     close $fh;
     close $out_fh;
 }
