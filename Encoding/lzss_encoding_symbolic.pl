@@ -13,7 +13,7 @@ sub lzss_encode_symbolic ($symbols) {
     my $la  = 0;
     my $end = $#$symbols;
 
-    my $min_len       = 3;      # minimum match length
+    my $min_len       = 4;      # minimum match length
     my $max_len       = 255;    # maximum match length
     my $max_chain_len = 16;     # how many recent positions to keep track of
 
@@ -68,24 +68,21 @@ sub lzss_encode_symbolic ($symbols) {
             $table{$lookahead} = [$la];
         }
 
-        --$best_n;
+        if ($best_n > $min_len) {
 
-        if ($best_n >= $min_len) {
-
-            push @lengths,   $best_n;
+            push @lengths,   $best_n - 1;
             push @distances, $la - $best_p;
-            push @literals,  $symbols->[$la + $best_n];
+            push @literals,  undef;
 
-            $la += $best_n + 1;
+            $la += $best_n - 1;
         }
         else {
-            my @bytes = @{$symbols}[$best_p .. $best_p + $best_n];
 
-            push @lengths,   (0) x scalar(@bytes);
-            push @distances, (0) x scalar(@bytes);
-            push @literals, @bytes;
+            push @lengths,   (0) x $best_n;
+            push @distances, (0) x $best_n;
+            push @literals, @$symbols[$best_p .. $best_p + $best_n - 1];
 
-            $la += $best_n + 1;
+            $la += $best_n;
         }
     }
 
@@ -99,6 +96,12 @@ sub lzss_decode_symbolic ($literals, $distances, $lengths) {
 
     foreach my $i (0 .. $#$lengths) {
 
+        if ($lengths->[$i] == 0) {
+            push @data, $literals->[$i];
+            $data_len += 1;
+            next;
+        }
+
         my $length = $lengths->[$i];
         my $dist   = $distances->[$i];
 
@@ -106,8 +109,7 @@ sub lzss_decode_symbolic ($literals, $distances, $lengths) {
             push @data, $data[$data_len + $j - $dist - 1];
         }
 
-        $data_len += $length + 1;
-        push @data, $literals->[$i];
+        $data_len += $length;
     }
 
     return \@data;
@@ -118,10 +120,15 @@ my $string = "abbaabbaabaabaaaa";
 my ($literals, $distances, $lengths) = lzss_encode_symbolic([unpack('C*', $string)]);
 my $decoded = lzss_decode_symbolic($literals, $distances, $lengths);
 
-$string eq pack('C*', @$decoded) or die "error: <<$string>> != <<$decoded>>";
+$string eq pack('C*', @$decoded) or die "error: <<$string>> != <<@$decoded>>";
 
 foreach my $i (0 .. $#$literals) {
-    say "$literals->[$i] -- [$distances->[$i], $lengths->[$i]]";
+    if ($lengths->[$i] == 0) {
+        say $literals->[$i];
+    }
+    else {
+        say "[$distances->[$i], $lengths->[$i]]";
+    }
 }
 
 foreach my $file (__FILE__, $^X) {    # several tests
@@ -135,5 +142,19 @@ foreach my $file (__FILE__, $^X) {    # several tests
     my ($literals, $distances, $lengths) = lzss_encode_symbolic([unpack('C*', $string)]);
     my $decoded = lzss_decode_symbolic($literals, $distances, $lengths);
 
-    $string eq pack('C*', @$decoded) or die "error: <<$string>> != <<$decoded>>";
+    say "Ratio: ", scalar(@$literals) / scalar(grep { defined($_) } @$literals);
+
+    $string eq pack('C*', @$decoded) or die "error: <<$string>> != <<@$decoded>>";
 }
+
+__END__
+97
+98
+98
+97
+[4, 6]
+[3, 5]
+97
+97
+Ratio: 1.38851802403204
+Ratio: 1.44651830581479
