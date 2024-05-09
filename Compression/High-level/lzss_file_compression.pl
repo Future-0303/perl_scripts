@@ -23,7 +23,7 @@ use constant {
     VERSION => '0.01',
     FORMAT  => 'lzss',
 
-    CHUNK_SIZE => 1 << 16,    # higher value = better compression
+    CHUNK_SIZE => 1 << 17,    # higher value = better compression
 };
 
 # Container signature
