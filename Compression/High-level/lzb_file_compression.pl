@@ -23,10 +23,9 @@ use constant {
     CHUNK_SIZE => 1 << 16,
 };
 
+local $Compression::Util::LZSS_MIN_LEN     = 4;     # minimum match length
+local $Compression::Util::LZSS_MAX_LEN     = ~0;    # maximum match length
 local $Compression::Util::LZ_MAX_CHAIN_LEN = 16;    # higher value = better compression
-
-local $Compression::Util::LZSS_MIN_LEN = 4;         # minimum match length
-local $Compression::Util::LZSS_MAX_LEN = ~0;        # maximum match length
 
 # Container signature
 use constant SIGNATURE => uc(FORMAT) . chr(1);
