@@ -19,11 +19,12 @@ use constant {
     VERSION => '0.01',
     FORMAT  => 'lzb',
 
-    MIN_MATCH_LEN => 4,     # minimum match length
-    MAX_MATCH_LEN => ~0,    # maximum match length
-    MAX_CHAIN_LEN => 48,    # higher value = better compression
+    MIN_MATCH_LEN  => 4,                # minimum match length
+    MAX_MATCH_LEN  => ~0,               # maximum match length
+    MAX_MATCH_DIST => (1 << 16) - 1,    # maximum match distance
+    MAX_CHAIN_LEN  => 48,               # higher value = better compression
 
-    CHUNK_SIZE => 1 << 16,
+    CHUNK_SIZE => 1 << 18,
 };
 
 # Container signature
@@ -107,16 +108,17 @@ sub main {
     }
 }
 
-sub my_lzss_encode($str) {
+sub lzss_encode($str) {
 
     my $la = 0;
 
     my @symbols = unpack('C*', $str);
     my $end     = $#symbols;
 
-    my $min_len       = MIN_MATCH_LEN;    # minimum match length
-    my $max_len       = MAX_MATCH_LEN;    # maximum match length
-    my $max_chain_len = MAX_CHAIN_LEN;    # how many recent positions to keep track of
+    my $min_len       = MIN_MATCH_LEN;     # minimum match length
+    my $max_len       = MAX_MATCH_LEN;     # maximum match length
+    my $max_dist      = MAX_MATCH_DIST;    # maximum match distance
+    my $max_chain_len = MAX_CHAIN_LEN;     # how many recent positions to keep track of
 
     my (@literals, @distances, @lengths, %table);
 
@@ -130,6 +132,10 @@ sub my_lzss_encode($str) {
         if (exists($table{$lookahead})) {
 
             foreach my $p (@{$table{$lookahead}}) {
+
+                if ($la - $p > $max_dist) {
+                    last;
+                }
 
                 my $n = $min_len;
 
@@ -181,7 +187,7 @@ sub my_lzss_encode($str) {
 }
 
 sub compression($chunk, $out_fh) {
-    my ($literals, $distances, $lengths) = my_lzss_encode($chunk);
+    my ($literals, $distances, $lengths) = lzss_encode($chunk);
 
     my $literals_end = $#{$literals};
 
@@ -268,10 +274,23 @@ sub decompression($fh, $out_fh) {
         $search_window .= $literals;
 
         my $data = '';
-        foreach my $i (1 .. $match_len) {
-            my $str = substr($search_window, length($search_window) - $offset, 1);
+
+        if ($offset == 1) {
+            my $str = substr($search_window, -1) x $match_len;
             $search_window .= $str;
             $data          .= $str;
+        }
+        elsif ($offset >= $match_len) {    # non-overlapping matches
+            my $str = substr($search_window, length($search_window) - $offset, $match_len);
+            $search_window .= $str;
+            $data          .= $str;
+        }
+        else {                             # overlapping matches
+            foreach my $i (1 .. $match_len) {
+                my $str = substr($search_window, length($search_window) - $offset, 1);
+                $search_window .= $str;
+                $data          .= $str;
+            }
         }
 
         print $out_fh $data;
