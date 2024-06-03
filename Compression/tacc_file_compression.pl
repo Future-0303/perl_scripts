@@ -17,19 +17,19 @@ use warnings;
 
 use Getopt::Std    qw(getopts);
 use File::Basename qw(basename);
-use List::Util     qw(sum);
+use List::Util     qw(sum max);
 use experimental   qw(signatures);
 
 use Math::GMPz;
 
 use constant {
               PKGNAME => 'TAC Compressor',
-              VERSION => '0.04',
+              VERSION => '0.05',
               FORMAT  => 'tacc',
              };
 
 # Container signature
-use constant SIGNATURE => uc(FORMAT) . chr(4);
+use constant SIGNATURE => uc(FORMAT) . chr(5);
 
 sub usage ($code = 0) {
     print <<"EOH";
@@ -265,23 +265,18 @@ sub compress ($input, $output) {
         $pow += Math::GMPz::Rmpz_remove($enc, $enc, Math::GMPz->new(2));
     }
 
-    my $bin = Math::GMPz::Rmpz_get_str($enc, 2);
-
-    my $encoded = '';
-    $encoded .= chr(scalar(keys %freq) - 1);    # number of unique chars
-    $encoded .= pack('N', length($bin));
+    my $bin        = Math::GMPz::Rmpz_get_str($enc, 2);
+    my $max_symbol = max(map { ord($_) } keys %freq) // 0;
 
     my @freqs;
-
-    foreach my $k (sort { ($freq{$a} <=> $freq{$b}) || ($a cmp $b) } keys %freq) {
-        push @freqs, $freq{$k};
-        $encoded .= $k;
+    foreach my $k (0 .. $max_symbol) {
+        push @freqs, $freq{chr($k)} // 0;
     }
 
     push @freqs, $pow;
-    $encoded .= delta_encode(\@freqs);
 
-    print {$out_fh} $encoded;
+    print {$out_fh} delta_encode(\@freqs);
+    print {$out_fh} pack('N',  length($bin));
     print {$out_fh} pack('B*', $bin);
     close $out_fh;
 }
@@ -292,24 +287,17 @@ sub decompress ($input, $output) {
     open my $fh, '<:raw', $input;
     valid_archive($fh) || die "$0: file `$input' is not a \U${\FORMAT}\E archive!\n";
 
-    my $num_symbols = ord(getc($fh) // die "error");
-    my $bits_len    = unpack('N', join('', map { getc($fh) // die "error" } 1 .. 4));
-
-    read($fh, (my $str), 1 + $num_symbols) == 1 + $num_symbols
-      or die "Can't read symbols...";
-
-    my @chars = split(//, $str);
     my @freqs = @{delta_decode($fh)};
     my $pow2  = pop(@freqs);
 
-    if (scalar(@chars) != scalar(@freqs)) {
-        die "Invalid encoding...";
-    }
+    my $bits_len = unpack('N', join('', map { getc($fh) // die "error" } 1 .. 4));
 
-    # Create the frequency table (char => freq)
+    # Create the frequency table
     my %freq;
-    foreach my $i (0 .. $#chars) {
-        $freq{$chars[$i]} = $freqs[$i];
+    foreach my $i (0 .. $#freqs) {
+        if ($freqs[$i] > 0) {
+            $freq{chr($i)} = $freqs[$i];
+        }
     }
 
     # Decode the bits into an integer
