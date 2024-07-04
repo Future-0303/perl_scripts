@@ -25,7 +25,7 @@ use constant {
 
 local $Compression::Util::LZ_MIN_LEN  = 5;                # minimum match length
 local $Compression::Util::LZ_MAX_LEN  = ~0;               # maximum match length
-local $Compression::Util::LZ_MAX_DIST = (1 << 16) - 1;    # maximum distance
+local $Compression::Util::LZ_MAX_DIST = (1 << 16) - 1;    # maximum match distance
 
 # Container signature
 use constant SIGNATURE => uc(FORMAT) . chr(1);
