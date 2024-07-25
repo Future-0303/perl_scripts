@@ -17,18 +17,14 @@ use Compression::Util qw(:all);
 
 use constant {
     PKGNAME => 'BWLZHD',
-    VERSION => '0.01',
+    VERSION => '0.02',
     FORMAT  => 'bwlzhd',
 
-    COMPRESSED_BYTE   => chr(1),
-    UNCOMPRESSED_BYTE => chr(0),
-
-    CHUNK_SIZE            => 1 << 17,    # higher value = better compression
-    RANDOM_DATA_THRESHOLD => 1,          # in ratio
+    CHUNK_SIZE => 1 << 17,    # higher value = better compression
 };
 
 # Container signature
-use constant SIGNATURE => uc(FORMAT) . chr(1);
+use constant SIGNATURE => uc(FORMAT) . chr(2);
 
 sub usage {
     my ($code) = @_;
@@ -122,42 +118,25 @@ sub compression ($chunk, $out_fh) {
 
     say(scalar(@$uncompressed), ' -> ', $est_ratio);
 
-    if ($est_ratio > RANDOM_DATA_THRESHOLD) {
-        print $out_fh COMPRESSED_BYTE;
-        print $out_fh pack('N', $idx);
-        print $out_fh create_huffman_entry($uncompressed);
-        print $out_fh create_huffman_entry($lengths);
-        print $out_fh create_huffman_entry($matches);
-        print $out_fh obh_encode($distances);
-    }
-    else {
-        print $out_fh UNCOMPRESSED_BYTE;
-        print $out_fh create_huffman_entry(string2symbols($chunk));
-    }
+    print $out_fh pack('N', $idx);
+    print $out_fh mrl_compress_symbolic($uncompressed);
+    print $out_fh create_huffman_entry($lengths);
+    print $out_fh create_huffman_entry($matches);
+    print $out_fh obh_encode($distances);
 }
 
 sub decompression ($fh, $out_fh) {
 
-    my $compression_byte = getc($fh) // die "decompression error";
+    my $idx          = unpack('N', join('', map { getc($fh) // return undef } 1 .. 4));
+    my $uncompressed = mrl_decompress_symbolic($fh);
+    my $lengths      = decode_huffman_entry($fh);
+    my $matches      = decode_huffman_entry($fh);
+    my $distances    = obh_decode($fh);
 
-    if ($compression_byte eq COMPRESSED_BYTE) {
-        my $idx          = unpack('N', join('', map { getc($fh) // return undef } 1 .. 4));
-        my $uncompressed = decode_huffman_entry($fh);
-        my $lengths      = decode_huffman_entry($fh);
-        my $matches      = decode_huffman_entry($fh);
-        my $distances    = obh_decode($fh);
-
-        my $rle4 = lz77_decode($uncompressed, $lengths, $matches, $distances);
-        my $bwt  = symbols2string(rle4_decode(string2symbols($rle4)));
-        my @rle4 = unpack('C*', bwt_decode($bwt, $idx));
-        print $out_fh symbols2string(rle4_decode(\@rle4));
-    }
-    elsif ($compression_byte eq UNCOMPRESSED_BYTE) {
-        print $out_fh symbols2string(decode_huffman_entry($fh));
-    }
-    else {
-        die "Invalid compression...";
-    }
+    my $rle4 = lz77_decode($uncompressed, $lengths, $matches, $distances);
+    my $bwt  = symbols2string(rle4_decode(string2symbols($rle4)));
+    my @rle4 = unpack('C*', bwt_decode($bwt, $idx));
+    print $out_fh symbols2string(rle4_decode(\@rle4));
 }
 
 # Compress file
