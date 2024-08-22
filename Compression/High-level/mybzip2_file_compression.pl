@@ -21,8 +21,8 @@ use constant {
               FORMAT  => 'bz2',
              };
 
-sub usage {
-    my ($code) = @_;
+sub usage ($code = 0) {
+
     print <<"EOH";
 usage: $0 [options] [input file] [output file]
 
