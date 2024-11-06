@@ -4,11 +4,7 @@
 # Edit: 22 August 2024
 # https://github.com/trizen
 
-# Compress/decompress files using Gzip from Compression::Util.
-
-# Reference:
-#   Data Compression (Summer 2023) - Lecture 13 - BZip2
-#   https://youtube.com/watch?v=cvoZbBZ3M2A
+# Compress/decompress files using GZIP from Compression::Util.
 
 use 5.036;
 use Getopt::Std            qw(getopts);
