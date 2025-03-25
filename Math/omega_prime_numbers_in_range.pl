@@ -33,10 +33,8 @@ sub omega_prime_numbers ($A, $B, $k, $callback) {
                 if ($k == 1) {
                     $callback->($v) if ($v >= $A);
                 }
-                else {
-                    if (mulint($v, $r) <= $B) {
-                         __SUB__->($v, $r, $k - 1);
-                    }
+                elsif (mulint($v, $r) <= $B) {
+                    __SUB__->($v, $r, $k - 1);
                 }
             }
         }
