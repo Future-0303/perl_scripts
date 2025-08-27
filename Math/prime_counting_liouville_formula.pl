@@ -8,8 +8,7 @@
 # based on the Liouville function and the number of k-almost primes <= n, for `k >= 2`.
 
 # See also:
-#   https://en.wikipedia.org/wiki/Mertens_function
-#   https://en.wikipedia.org/wiki/M%C3%B6bius_function
+#   https://mathworld.wolfram.com/AlmostPrime.html
 
 use 5.036;
 use ntheory qw(:all);
