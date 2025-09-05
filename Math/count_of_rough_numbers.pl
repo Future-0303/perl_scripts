@@ -10,11 +10,13 @@
 #   https://en.wikipedia.org/wiki/Rough_number
 
 use 5.020;
-use integer;
 use ntheory qw(:all);
 use experimental qw(signatures);
 
-sub rough_count ($n, $p) {
+sub my_rough_count ($n, $p) {
+
+    my %cache;
+
     sub ($n, $p) {
 
         if ($p > sqrtint($n)) {
@@ -26,12 +28,17 @@ sub rough_count ($n, $p) {
         }
 
         if ($p == 3) {
-            my $t = $n / 3;
+            my $t = divint($n, 3);
             return ($t - ($t >> 1));
         }
 
+        my $key = "$n,$p";
+
+        return $cache{$key}
+            if exists $cache{$key};
+
         my $u = 0;
-        my $t = $n / $p;
+        my $t = divint($n, $p);
 
         for (my $q = 2 ; $q < $p ; $q = next_prime($q)) {
 
@@ -46,12 +53,12 @@ sub rough_count ($n, $p) {
             }
         }
 
-        $t - $u;
+        $cache{$key} = $t - $u;
     }->($n * $p, $p);
 }
 
 foreach my $p (@{primes(30)}) {
-    say "Φ(10^n, $p) for n <= 10: [", join(', ', map { rough_count(powint(10, $_), $p) } 0 .. 10), "]";
+    say "Φ(10^n, $p) for n <= 10: [", join(', ', map { my_rough_count(powint(10, $_), $p) } 0 .. 10), "]";
 }
 
 __END__
