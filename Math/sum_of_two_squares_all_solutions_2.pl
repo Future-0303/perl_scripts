@@ -30,7 +30,7 @@ sub primitive_sum_of_two_squares ($p) {
         return (1, 1);
     }
 
-    my $s = sqrtmod(-1, $p) || return;
+    my $s = Math::GMPz->new(sqrtmod(-1, $p) || return);
     my $q = $p;
 
     while ($s * $s > $p) {
@@ -42,12 +42,12 @@ sub primitive_sum_of_two_squares ($p) {
 
 # Multiply two representations (a,b) and (c,d),
 # return all distinct sign/ordering variations.
-sub combine_pairs($a, $b, $c, $d) {
+sub combine_pairs($A, $B, $C, $D) {
     return (
-            [$a * $c - $b * $d, $a * $d + $b * $c],
-            [$a * $c + $b * $d, $a * $d - $b * $c],
-            [$b * $c - $a * $d, $a * $c + $b * $d],
-            [$b * $c + $a * $d, $a * $c - $b * $d],
+            [$A * $C - $B * $D, $A * $D + $B * $C],
+            [$A * $C + $B * $D, $A * $D - $B * $C],
+            [$B * $C - $A * $D, $A * $C + $B * $D],
+            [$B * $C + $A * $D, $A * $C - $B * $D],
            );
 }
 
